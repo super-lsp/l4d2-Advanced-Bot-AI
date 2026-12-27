@@ -4536,9 +4536,21 @@ if (!("InterceptChat" in getroottable()))
 
 		if (srcEnt != null)
 		{
-			// Strip the name from the chat text
-			local name = srcEnt.GetPlayerName() + ": ";
-			local text = strip(str.slice(str.find(name) + name.len()));
+			// Strip the name from the chat text (support ASCII/Chinese colons and Android port chat format)
+			local pname = srcEnt.GetPlayerName();
+			local text = str;
+			foreach (sep in [pname + ": ", pname + "：", pname + ":", pname])
+			{
+				local pos = text.find(sep);
+				if (pos != null)
+				{
+					text = text.slice(pos + sep.len());
+					break;
+				}
+			}
+			text = strip(text);
+			while (text.len() > 0 && (text.slice(0, 1) == ":" || text.slice(0, 1) == "："))
+				text = strip(text.slice(1));
 
 			local startTrigger = ( text.find(::VSLib.EasyLogic._triggerStart) == 0 );
 			local hideTrigger = ( text.find(::VSLib.EasyLogic._triggerHide) == 0 );
@@ -4608,8 +4620,20 @@ if (!("InterceptChat" in getroottable()))
 
 		if (srcEnt != null)
 		{
-			local name = srcEnt.GetPlayerName() + ": ";
-			text = strip(str.slice(str.find(name) + name.len()));
+			local pname = srcEnt.GetPlayerName();
+			text = str;
+			foreach (sep in [pname + ": ", pname + "：", pname + ":", pname])
+			{
+				local pos = text.find(sep);
+				if (pos != null)
+				{
+					text = text.slice(pos + sep.len());
+					break;
+				}
+			}
+			text = strip(text);
+			while (text.len() > 0 && (text.slice(0, 1) == ":" || text.slice(0, 1) == "："))
+				text = strip(text.slice(1));
 			player = ::VSLib.Player(srcEnt);
 		}
 		else

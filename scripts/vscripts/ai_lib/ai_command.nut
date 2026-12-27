@@ -1011,6 +1011,10 @@ function BotAI::buildMenu(player, topOptions, bottomOptions) {
 	menu.AddFlag(HUD_FLAG_NOBG);
 	menu.DisplayMenu(VSLib.Player(player), g_ModeScript.HUD_LEFT_BOT);
 	BotAI.MainMenu[BotAI.MainMenu.len()] <- menu;
+
+	// VSLib 的 HUD.Set 只在表里动态加字段，不会重新提交布局；
+	// 需要所有菜单都 AttachTo 后再 HUDSetLayout，兼容 AAA_DmgHud 等包装 HUDSetLayout 的模组。
+	HUDSetLayout( ::VSLib.HUD._hud );
 }
 
 function BotAI::fromParams(params, lang) {
@@ -1545,4 +1549,6 @@ function BotAI::displayOptionMenuBotNonAliveDamage(player, args, args1) {
 				menu.Detach();
 	}
 	BotAI.MainMenu = {};
+	// 通知包装的 HUDSetLayout 释放被菜单临时占用的伤害 HUD 槽位
+	HUDSetLayout( ::VSLib.HUD._hud );
 }
