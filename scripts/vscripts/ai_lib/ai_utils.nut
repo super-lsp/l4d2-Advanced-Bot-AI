@@ -1435,6 +1435,9 @@ function BotAI::CanHumanSeePlace(posIn) {
 }
 
 function BotAI::applyDamage(owner, target, amount) {
+	if(BotAI.IsEntitySurvivor(target))
+		return;
+
 	if (BotAI.IsAlive(target) || amount <= 0) {
 		local inflictor = owner;
 		local weaponType = owner.GetActiveWeapon().GetClassname();
@@ -1461,6 +1464,9 @@ function BotAI::applyDamage(owner, target, amount) {
 }
 
 function BotAI::applyDamageEx(owner, target, amount, damageType, damagepos = null) {
+	if(BotAI.IsEntitySurvivor(target))
+		return;
+
 	if (damagepos == null) {
 		damagepos = BotAI.getEntityHeadPos(target);
 	}
@@ -2769,6 +2775,9 @@ function BotAI::isPlayerNearLadder(player) {
 function BotAI::BotAttack(boto, otherEntity) {
 	if(!BotAI.IsEntityValid(boto)) return;
 	if(!BotAI.IsEntityValid(otherEntity) || (!BotAI.IsAlive(otherEntity) && otherEntity.GetClassname() != "tank_rock") || !IsPlayerABot(boto))
+		return;
+
+	if(BotAI.IsEntitySurvivor(otherEntity))
 		return;
 
 	if(BotAI.IsPlayerClimb(boto) || BotAI.IsBotHealingOthers(boto))

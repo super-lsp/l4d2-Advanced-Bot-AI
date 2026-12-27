@@ -1148,7 +1148,7 @@ function BotAI::AdjustBotsUpdateRate(args) {
 	}
 
 	foreach(idx, thing in BotAI.targetLocked) {
-		if(!BotAI.IsEntityValid(thing))
+		if(!BotAI.IsEntityValid(thing) || BotAI.IsEntitySurvivor(thing))
 			delete BotAI.targetLocked[idx];
 	}
 
@@ -2120,6 +2120,7 @@ function resetAllBots() {
 	Convars.SetValue( "sv_consistency", 0 );
 	Convars.SetValue( "sb_melee_approach_victim", 0 );
 	Convars.SetValue( "sb_allow_shoot_through_survivors", 0 );
+	Convars.SetValue( "sb_friendlyfire", 0 );
 	Convars.SetValue( "sb_toughness_buffer", 25 );
 	Convars.SetValue( "sb_temp_health_consider_factor", 1.0 );
 	Convars.SetValue( "sb_enforce_proximity_lookat_timeout", 0.0 );

@@ -71,7 +71,11 @@ class ::AITaskShoveInfected extends AITaskSingle {
 			local needShove = shove && !player.IsIncapacitated() && shoveFlag && !BotAI.IsTargetStaggering(target);
 
 			if(needShove) {
-				BotAI.SetTarget(player, target);
+				if(target.GetClassname() == "player" && target.IsSurvivor()) {
+					BotAI.lookAtEntity(player, target);
+				} else {
+					BotAI.SetTarget(player, target);
+				}
 
 				local chance = BotAI.BotCombatSkill == 0 ? 11 : 3;
 				chance -= BotAI.BotCombatSkill;
@@ -116,7 +120,9 @@ class ::AITaskShoveInfected extends AITaskSingle {
 				BotAI.ForceButton(player, 2048 , 0.1);
 				local playerIn = player;
 				local function breakTongue() {
-					if(BotAI.IsEntitySurvivor(target) && BotAI.CanSeeLocation(playerIn, target.GetOrigin(), 75) && target.IsDominatedBySpecialInfected()
+					if(BotAI.IsEntitySI(target) && target.GetZombieType() == 1) {
+						BotAI.breakTongue(target);
+					} else if(BotAI.IsEntitySurvivor(target) && BotAI.CanSeeLocation(playerIn, target.GetOrigin(), 75) && target.IsDominatedBySpecialInfected()
 					&& target.GetSpecialInfectedDominatingMe().GetZombieType() == 1) {
 						BotAI.breakTongue(target.GetSpecialInfectedDominatingMe());
 					}

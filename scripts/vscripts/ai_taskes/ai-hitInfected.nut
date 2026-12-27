@@ -26,8 +26,12 @@ class ::AITaskHitInfected extends AITaskSingle {
 		danger[player] <- false;
 
 		if(player in BotAI.targetLocked && BotAI.IsAlive(BotAI.targetLocked[player])) {
-			infectedList[player] <- BotAI.targetLocked[player];
-			return true;
+			if(BotAI.IsEntitySurvivor(BotAI.targetLocked[player])) {
+				delete BotAI.targetLocked[player];
+			} else {
+				infectedList[player] <- BotAI.targetLocked[player];
+				return true;
+			}
 		}
 
 		local dist = 800;
@@ -53,6 +57,7 @@ class ::AITaskHitInfected extends AITaskSingle {
 		}
 
 		local playerNeedSave = null;
+		local saveSpecial = null;
 		local playerFallingDown = null;
 		dist = 80;
 
@@ -63,6 +68,7 @@ class ::AITaskHitInfected extends AITaskSingle {
 					local bad = savePlayer.GetSpecialInfectedDominatingMe();
 					if (BotAI.IsEntitySI(bad) && (bad.GetZombieType() == 1 || bad.GetZombieType() == 2 || bad.GetZombieType() == 3 || bad.GetZombieType() == 5)) {
 						playerNeedSave = savePlayer;
+						saveSpecial = bad;
 					}
 
 				} else if (!BotAI.HasTank && (savePlayer.IsIncapacitated() || savePlayer.IsHangingFromLedge()) && !savePlayer.IsDominatedBySpecialInfected() && !BotAI.isPlayerBeingRevived(savePlayer) && dis) {
@@ -73,7 +79,12 @@ class ::AITaskHitInfected extends AITaskSingle {
 
 		if (playerNeedSave != null) {
 			danger[player] = true;
-			infectedList[player] <- playerNeedSave;
+			// 瞄准控制队友的特感，而不是被控制的生还者本体
+			if (BotAI.IsAlive(saveSpecial)) {
+				infectedList[player] <- saveSpecial;
+			} else {
+				infectedList[player] <- null;
+			}
 			return true;
 		}
 
@@ -231,14 +242,20 @@ class ::AITaskHitInfected extends AITaskSingle {
 		if(player in infectedList && infectedList[player] != null) {
 			local val = infectedList[player];
 			if(BotAI.IsAlive(val)) {// && BotAI.CanShotOtherEntityInSight(player, val)
-				if(danger[player]) {
-					BotAI.setBotShoveTarget(player, val);
-				}
-
-				BotAI.BotAttack(player, val);
-
-				if(BotAI.IsEntityValid(val) && !IsPlayerABot(player)) {
+				if(BotAI.IsEntitySurvivor(val)) {
+					// 队友不是攻击目标：只面向/看向队友，由救援逻辑处理
+					BotAI.setBotShoveTarget(player, null);
 					BotAI.lookAtEntity(player, val);
+				} else {
+					if(danger[player]) {
+						BotAI.setBotShoveTarget(player, val);
+					}
+
+					BotAI.BotAttack(player, val);
+
+					if(BotAI.IsEntityValid(val) && !IsPlayerABot(player)) {
+						BotAI.lookAtEntity(player, val);
+					}
 				}
 			} else {
 				infectedList[player] <- null;

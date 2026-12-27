@@ -43,8 +43,13 @@ class ::AITaskUpdateBotFireState extends AITaskSingle
 			}
 
 			if(player in BotAI.targetLocked && BotAI.IsAlive(BotAI.targetLocked[player])) {
-				BotAI.setBotTarget(player, BotAI.targetLocked[player]);
-				return true;
+				local lockedTarget = BotAI.targetLocked[player];
+				if(BotAI.IsEntitySurvivor(lockedTarget)) {
+					delete BotAI.targetLocked[player];
+				} else {
+					BotAI.setBotTarget(player, lockedTarget);
+					return true;
+				}
 			}
 
 			local target = BotAI.getBotTarget(player);
@@ -76,6 +81,18 @@ class ::AITaskUpdateBotFireState extends AITaskSingle
 				return false;
 			}
 
+			if(BotAI.IsEntitySurvivor(m_trace.enthit)) {
+				local dominatedSI = null;
+				if(m_trace.enthit.IsDominatedBySpecialInfected())
+					dominatedSI = m_trace.enthit.GetSpecialInfectedDominatingMe();
+				if(BotAI.IsEntitySI(dominatedSI) && BotAI.CanShotOtherEntityInSight(player, dominatedSI, -2.0)) {
+					BotAI.setBotTarget(player, dominatedSI);
+				} else {
+					BotAI.setBotTarget(player, m_trace.enthit);
+				}
+				return true;
+			}
+
 			BotAI.setBotTarget(player, m_trace.enthit);
 			return true;
 		}
@@ -88,6 +105,12 @@ class ::AITaskUpdateBotFireState extends AITaskSingle
 		local target = BotAI.getBotTarget(player);
 		if(!BotAI.IsEntityValid(target))
 			target = BotAI.getSmokerTarget(player);
+
+		if(BotAI.IsEntitySurvivor(target) && target.IsDominatedBySpecialInfected()) {
+			local dominatedSI = target.GetSpecialInfectedDominatingMe();
+			if(BotAI.IsEntitySI(dominatedSI) && BotAI.CanShotOtherEntityInSight(player, dominatedSI, -2.0))
+				target = dominatedSI;
+		}
 
 		if(!(player in BotAI.FullPress))
 			BotAI.FullPress[player] <- 0;
@@ -113,7 +136,7 @@ class ::AITaskUpdateBotFireState extends AITaskSingle
 				}
 			}
 
-			if(distance <= meleeRange && BotAI.HasItem(player, "melee") && !BotAI.HasFlag(player, FL_FROZEN) && !isTank) {
+			if(distance <= meleeRange && BotAI.HasItem(player, "melee") && !BotAI.HasFlag(player, FL_FROZEN) && !isTank && !(targetName == "player" && target.IsSurvivor())) {
 				BotAI.ChangeItem(player, 1);
 			}
 
@@ -178,7 +201,7 @@ class ::AITaskUpdateBotFireState extends AITaskSingle
 				BotAI.ReloadPrimaryClip(player);
 			}
 
-			if(player in BotAI.targetLocked && BotAI.targetLocked[player] == target)
+			if(player in BotAI.targetLocked && BotAI.targetLocked[player] == target && !BotAI.IsEntitySurvivor(target))
 				Shot = true;
 
 			if(targetName == "infected" && BotAI.IsAlive(target) && distance < shotDis)
@@ -211,9 +234,8 @@ class ::AITaskUpdateBotFireState extends AITaskSingle
 			}
 
 			if(target != player && targetName == "player" && target.IsSurvivor()) {
-				if(target.IsDominatedBySpecialInfected()) {
-					Shot = true;
-				} else if(target.IsIncapacitated()) {
+				// 生还者不是开火目标：不设置 Shot，只阻止强制开火
+				if(target.IsDominatedBySpecialInfected() || target.IsIncapacitated()) {
 					HasPlayer = true;
 				}
 			}
@@ -240,6 +262,9 @@ class ::AITaskUpdateBotFireState extends AITaskSingle
 			local isPistol = ename == "weapon_pistol" || ename == "weapon_pistol_magnum" || ename == "weapon_pumpshotgun" || ename == "weapon_shotgun_chrome" || ename == "weapon_hunting_rifle" || ename == "weapon_sniper_military" || ename == "weapon_grenade_launcher" || ename == "weapon_sniper_awp" || ename == "weapon_sniper_scout";
 
 			if(ename == BotAI.BotsNeedToFind || ("IsGhost" in target && target.IsGhost()))
+				Shot = false;
+
+			if(targetName == "player" && target.IsSurvivor())
 				Shot = false;
 
 			if(Shot && !HasPlayer) {

@@ -807,8 +807,11 @@ function BotAI::registerMenu() {
 			local name = entity.GetClassname();
 			if(name == "player" || name == "infected" || name == "witch") {
 				foreach(idx, func in functionsIn) {
-					if(idx == "ping_move" || idx == "ping_attack" || idx == "ping_follow")
+					if(idx == "ping_move" || idx == "ping_attack" || idx == "ping_follow") {
+						if(idx == "ping_attack" && name == "player" && entity.IsSurvivor())
+							continue;
 						functions[idx] <- func;
+					}
 				}
 			} else {
 				foreach(idx, func in functionsIn) {
@@ -873,6 +876,8 @@ function BotAI::registerMenu() {
 		BotExitMenuCmd(player, args, args1);
 		player = convertPlayer(player);
 		local entity = BotAI.pingEntity[player];
+		if(!BotAI.IsEntityValid(entity) || (entity.GetClassname() == "player" && entity.IsSurvivor()))
+			return;
 		local old = null;
 		if(BotAI.pingPoint[player] in BotAI.targetLocked)
 			old = BotAI.targetLocked[BotAI.pingPoint[player]];

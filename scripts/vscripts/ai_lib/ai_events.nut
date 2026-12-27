@@ -136,6 +136,8 @@
 	local vec = Vector(event.x, event.y, event.z);
 	if(BotAI.IsEntitySurvivorBot(bot)) {
 		local target = BotAI.GetTarget(bot);
+		if(!BotAI.IsAlive(target) || BotAI.IsEntitySurvivor(target))
+			return;
 		local r = 255;
 		local g = 0;
 		local b = 0;
@@ -1361,8 +1363,11 @@ function VSLib::EasyLogic::OnTakeDamage::BotAITakeDamage(damageTable) {
 	}
 
 	if(victim != null && BotAI.IsPlayerEntityValid(attacker) && attacker.IsSurvivor() && IsPlayerABot(attacker)) {
-		if(BotAI.IsPlayerEntityValid(victim) && victim.IsSurvivor())
+		if(BotAI.IsPlayerEntityValid(victim) && victim.IsSurvivor()) {
+			BotAI.printlModifyReason("bot friendly fire", damageTable);
+			damageTable.DamageDone = 0;
 			return false;
+		}
 
 		if("GetClassname" in victim && victim.GetClassname() == "weapon_oxygentank")
 			return false;
